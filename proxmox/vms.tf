@@ -108,6 +108,15 @@ locals {
     # Bumped to 16G from its original 10G since it's a fresh build anyway
     # (MariaDB + RabbitMQ + app need more headroom than the original had).
     theia = { vm_id = 200, cores = 1, memory = 2048, disk_size = 16, ip_address = "192.168.1.30/24" }
+    # One docker host per hypervisor (2026-12): every site except livecam
+    # runs here; livecam stays on dockerhost1 (3800XT) next to Frigate. Which
+    # container lives where is `docker_host` in the ansible repo's
+    # group_vars/DockerHosts. Sized from measurement: the eight containers
+    # that moved used ~1.1GB together on dockerhost1 (booking-movie-ticket
+    # alone ~785MB), and this host had >=8.9GB available over the prior 7
+    # days -- 4GB leaves room for growth without crowding the Percona nodes.
+    # Disk matches dockerhost1's; there are no CI runners here to fill it.
+    dockerhost2 = { vm_id = 115, cores = 4, memory = 4096, disk_size = 32, ip_address = "192.168.1.32/24" }
   }
 }
 
