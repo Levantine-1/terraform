@@ -61,7 +61,7 @@ resource "aws_iam_access_key" "create_access_keys" {
 
 # Store access keys for the 5 microservice users added alongside portfolio/
 # thisper/processmining (see supported_containers in the ansible repo's
-# group_vars/VMWareDockerHosts). These are genuinely fresh creates in this
+# group_vars/DockerHosts). These are genuinely fresh creates in this
 # apply, so -- unlike the six pre-existing users above -- each.value.secret
 # is guaranteed non-null here. Filtered by name rather than reusing the
 # commented-out resource above so this never touches the pre-existing
