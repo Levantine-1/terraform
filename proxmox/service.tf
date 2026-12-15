@@ -20,6 +20,11 @@ resource "proxmox_virtual_environment_vm" "service" {
   # host reboot with on_boot=false left the entire fleet down until this
   # was noticed and every VM started by hand (2026-08-20 incident).
   on_boot   = true
+  # Never let terraform reboot this VM to apply a change: terraform itself
+  # runs here, so a provider-initiated reboot mid-apply would kill the run
+  # with the S3 state lock held and state possibly unwritten. A change that
+  # needs a reboot stays pending until a deliberate one.
+  reboot_after_update = false
   # After opnsense (1), pi-hole (2) and vault (3), before the rest (10) --
   # see vms.tf's startup comment. It runs fleet-recovery once it's up.
   startup {
