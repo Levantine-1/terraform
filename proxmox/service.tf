@@ -61,23 +61,12 @@ resource "proxmox_virtual_environment_vm" "service" {
     file_format  = "raw"
   }
 
-  # Timelapse frames (ansible roles/applications/timelapse), mounted at
-  # /srv/timelapse. Its own disk rather than a bigger root: a years-long
-  # archive must never be able to fill the disk the control plane runs on,
-  # and vice versa. SSD1TB is thick LVM, so all 500G is allocated up front
-  # (leaving ~319G free in the pool) -- about a decade at one camera every
-  # 15 minutes, and it can be grown in place later.
-  #
-  # backup = false keeps it out of Proxmox's vzdump backups of this VM:
-  # JPEGs don't compress, so every VM backup would otherwise copy the whole
-  # growing archive. Its backup is the nightly DEEP_ARCHIVE upload to S3.
-  disk {
-    datastore_id = "SSD1TB"
-    interface    = "scsi1"
-    size         = 500
-    file_format  = "raw"
-    backup       = false
-  }
+  # No timelapse disk any more (2026-12). It was a 500G scsi1 disk sized for
+  # a decade of local frames; S3 Deep Archive is now the archive and only the
+  # last 30 days stay locally (~450 MB, on the root disk above), each older
+  # day deleted only once S3 itself confirms it. The SSD1TB space went to
+  # Immich. See ansible roles/applications/timelapse (install.yml and
+  # migrate_to_root_disk.yml).
 
   network_device {
     bridge = "vmbr0"
