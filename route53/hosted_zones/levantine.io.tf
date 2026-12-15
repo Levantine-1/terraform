@@ -51,6 +51,34 @@ resource "aws_route53_record" "configure_theia_r53_levantine_record" {
   records = ["54.70.96.91"]
 }
 
+# Immich (ansible roles/applications/immich), being evaluated (2026-12).
+# pics: public, through the bastion like every other site.
+# pics-lan: service's home-LAN address, like livecam-lan -- service
+# terminates TLS and proxies to the immich VM, so viewing and uploading at
+# home never crosses the bastion (no AWS egress).
+# Both also need an OPNsense Unbound host override for clients on the
+# internal network -- see the service_levantine_io comment below.
+resource "aws_route53_record" "pics_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "pics.levantine.io"
+  type     = "A"
+  ttl      = 300
+  records  = ["54.70.96.91"]
+}
+
+resource "aws_route53_record" "pics_lan_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "pics-lan.levantine.io"
+  type     = "A"
+  ttl      = 300
+  # Must match the pics-lan vhost in ansible's roles/applications/immich.
+  records  = ["10.69.69.50"]
+}
+
 # service's ops dashboard, reachable at its LAN IP -- same pattern as
 # create_splunk_vpn_record (ec2/instances/bastion.tf): a public DNS name
 # resolving to a 192.168.1.x address, never intended to be reachable from
