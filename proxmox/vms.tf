@@ -67,6 +67,24 @@ locals {
     # fully from scratch, so this is just the VM shell; init/unseal stays
     # a deliberately manual, human-driven step.
     vault          = { vm_id = 104, cores = 1, memory = 1024, disk_size = 8, ip_address = "192.168.1.41/24", startup_order = 3, startup_up_delay = 15 }
+    # Immich photo library (ansible roles/applications/immich), being
+    # evaluated (2026-12). 6GB is Immich's documented minimum, chosen
+    # deliberately: this host's RAM is earmarked for other things, and a
+    # slow first import is fine since it runs 24/7 -- the role keeps the
+    # background-job concurrency low so browsing stays responsive.
+    #
+    # The two data disks are the photo pool, merged in the guest with
+    # mergerfs (no redundancy, by choice -- a dead disk loses only its own
+    # files): the whole otherwise-unused OCZ SSD (SSD240GB) plus 300G of
+    # SSD1TB, 512G total. The user capped it there to leave SSD for future
+    # VMs; it grows by adding a branch.
+    immich         = {
+      vm_id = 116, cores = 4, memory = 6144, disk_size = 40, ip_address = "192.168.1.33/24",
+      data_disks = [
+        { datastore = "SSD240GB", size = 212 },
+        { datastore = "SSD1TB", size = 300 },
+      ]
+    }
   }
 }
 
@@ -183,6 +201,20 @@ resource "proxmox_virtual_environment_vm" "vms" {
     interface    = "scsi0"
     size         = each.value.disk_size
     file_format  = "raw"
+  }
+
+  # Optional extra data disks (scsi1, scsi2, ...) from a VM's `data_disks`
+  # list -- e.g. immich's photo-pool branches. VMs without the key get none.
+  # backup = false: these hold bulk data with their own backup (not vzdump).
+  dynamic "disk" {
+    for_each = lookup(each.value, "data_disks", [])
+    content {
+      datastore_id = disk.value.datastore
+      interface    = "scsi${disk.key + 1}"
+      size         = disk.value.size
+      file_format  = "raw"
+      backup       = false
+    }
   }
 
   network_device {
