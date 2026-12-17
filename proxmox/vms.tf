@@ -35,7 +35,17 @@ locals {
     # CPU and disk were checked at the same time and left alone: CPU
     # averages 1.2% of 6 cores (peaks are brief), and root sits at 66.7%
     # with a flat trend.
-    dockerhost1    = { vm_id = 105, cores = 6, memory = 6144, disk_size = 32, ip_address = "192.168.1.31/24" }
+    #
+    # data_disks (2026-12): a 4G disk for Home Assistant's persistent data
+    # (config, SQLite history -- purged at 30 days -- and logs), mounted at
+    # /opt/homeassistant by ansible roles/applications/homeassistant. Its own
+    # disk so HA's data survives a rebuild of this host's root disk.
+    dockerhost1    = {
+      vm_id = 105, cores = 6, memory = 6144, disk_size = 32, ip_address = "192.168.1.31/24",
+      data_disks = [
+        { datastore = "SSD1TB", size = 4 },
+      ]
+    }
     # pi-hole was hand-built (predates this module, never imported) --
     # brought under terraform now as part of closing that gap. Ansible's
     # configure_pi-hole.yml already installs it fully from scratch via
