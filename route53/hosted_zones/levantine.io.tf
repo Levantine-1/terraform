@@ -79,6 +79,32 @@ resource "aws_route53_record" "pics_lan_levantine_io" {
   records  = ["10.69.69.50"]
 }
 
+# Home Assistant (ansible roles/applications/homeassistant): same pair as pics.
+# ha: public, through the bastion, with a login. ha-lan: service's home-LAN
+# address -- no login from the home network (HA's trusted_networks), and the
+# real client IP survives the hops because HA trusts only the proxies.
+# Both also need an OPNsense Unbound host override for internal clients.
+resource "aws_route53_record" "ha_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "ha.levantine.io"
+  type     = "A"
+  ttl      = 300
+  records  = ["54.70.96.91"]
+}
+
+resource "aws_route53_record" "ha_lan_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "ha-lan.levantine.io"
+  type     = "A"
+  ttl      = 300
+  # Must match ha_lan_listen_address in ansible's roles/applications/homeassistant/lan_proxy.yml.
+  records  = ["10.69.69.50"]
+}
+
 # service's ops dashboard, reachable at its LAN IP -- same pattern as
 # create_splunk_vpn_record (ec2/instances/bastion.tf): a public DNS name
 # resolving to a 192.168.1.x address, never intended to be reachable from
