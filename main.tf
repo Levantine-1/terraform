@@ -28,7 +28,7 @@ provider "vault" {
 }
 
 data "vault_generic_secret" "aws_creds" {
-  path = "kv/aws/iam_access_keys/terraform_admin"
+  path = "aws/static-creds/terraform_admin"  # rotated by Vault (aws/ engine) since 2026-12-18
 }
 
 provider "aws" {
