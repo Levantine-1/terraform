@@ -13,7 +13,8 @@ variable "groups" {
     "terraform_real-estate_group",
     "terraform_booking-movie-ticket_group",
     "terraform_livecam_group",
-    "timelapse_backup_group"
+    "timelapse_backup_group",
+    "config_backup_group"
   ]
 }
 

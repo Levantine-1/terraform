@@ -16,6 +16,7 @@ variable "user_group_associations" {
     "terraform_booking-movie-ticket" = ["terraform_booking-movie-ticket_group"],
     "terraform_livecam"              = ["terraform_livecam_group"],
     "timelapse_backup"               = ["timelapse_backup_group"],
+    "config_backup"                  = ["config_backup_group"],
     # Add more user-group associations as needed
   }
 }
@@ -25,4 +26,4 @@ resource "aws_iam_user_group_membership" "user_group_membership" {
 
   user  = each.key
   groups = each.value
-}
+}

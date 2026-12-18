@@ -18,7 +18,10 @@ variable "users" {
              # `service`. Appended last on purpose -- this list is keyed by
              # index, so inserting anywhere else would renumber (and so
              # destroy/recreate) every user after it.
-             "timelapse_backup"
+             "timelapse_backup",
+             # Write-only uploader for the config-backups bucket (Vault and
+             # OPNsense backups on `service`). Appended last, same reason.
+             "config_backup"
     ]
 }
 
