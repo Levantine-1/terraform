@@ -17,6 +17,8 @@ variable "user_group_associations" {
     "terraform_livecam"              = ["terraform_livecam_group"],
     "timelapse_backup"               = ["timelapse_backup_group"],
     "config_backup"                  = ["config_backup_group"],
+    "vault_aws_engine"               = ["vault_aws_engine_group"],
+    "ecr_reader"                     = ["ecr_reader_group"],
     # Add more user-group associations as needed
   }
 }

@@ -14,7 +14,9 @@ variable "groups" {
     "terraform_booking-movie-ticket_group",
     "terraform_livecam_group",
     "timelapse_backup_group",
-    "config_backup_group"
+    "config_backup_group",
+    "vault_aws_engine_group",
+    "ecr_reader_group"
   ]
 }
 
