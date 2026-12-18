@@ -29,8 +29,17 @@ variable "proxmox_node_host2" {
 
 # Same automation user/key every host in this fleet already trusts
 # (matches aws_key_pair.automation_key_pair in the ec2 module)
+# The 1Password break-glass key, also in every fresh VM's cloud-init so a
+# new VM is reachable even if `service` (and its machine key) is gone.
+variable "breakglass_ssh_public_key" {
+  default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICIlGk1F9Yazz96NOvvTFovoOfzMnw0YU8gXh6AX5gks homelab-breakglass"
+}
+
+# Replaced 2026-12-18 (the old RSA key was in the leaked KV dump). Existing
+# VMs ignore cloud-init key changes (lifecycle below) -- their keys are
+# managed by ansible roles/os_configs/users.yml; only fresh VMs use this.
 variable "automation_ssh_public_key" {
-  default = "ssh-rsa AAAAB3NzaC1yc2EAAAABJQAAAQEAlK9SYgHttisI9NMozvE0HNroEK2bBG406szUfIGz1Xq+CGTdW1x197nBh36zqa5gYbhQCM/uGKOaGCPB+6R6gW0CpaHjPvcKW+pKAUaEWkQzeRYaS1yEJjD4Fh+DFqgaYKh+VTCH7RC2c6N+YdKKJkaSan2iaI9Z5nLjAxJloepbJBTDnhPQVasqNUykh6ZbYyYM5p3EEhYPrw5bMZJJkyHV44UexfqBmroSgbA87PtyUw/+9T9aG3yYwtAafUZJlZpWbeHdMRW/SVYmt/wCze5x+IAxqjk+48b8HeltR5Nys33VSQybuKNrcnumDNzthLFMQvF4ABO66yCTQ5NaBQ== automation"
+  default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPedFFHSOxvgavdOpvzk5xgZmMW7z6fuiS0gSo37+/2T automation-2026-12"
 }
 
 # Proxmox token is stored in Vault (kv/data/proxmox/api_token), same pattern

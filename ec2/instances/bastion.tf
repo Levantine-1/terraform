@@ -8,6 +8,13 @@ resource "aws_instance" "bastion_instance" {
     Name = "Bastion"
   }
   user_data = file("${path.module}/scripts/user_data.sh")
+
+  # user_data only matters at first boot; after that ansible manages the
+  # keys (users.yml). Without this, a key change in user_data.sh would
+  # stop/start the running bastion.
+  lifecycle {
+    ignore_changes = [user_data]
+  }
 }
 
 resource "aws_eip" "bastion_instance_eip" {

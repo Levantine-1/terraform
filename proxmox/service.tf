@@ -112,12 +112,14 @@ resource "proxmox_virtual_environment_vm" "service" {
 
     user_account {
       username = "automation"
-      keys     = [var.automation_ssh_public_key]
+      keys     = [var.automation_ssh_public_key, var.breakglass_ssh_public_key]
     }
   }
 
   lifecycle {
     ignore_changes = [
+      # SSH keys of existing VMs are ansible-managed (users.yml).
+      initialization[0].user_account,
       network_device[0].mac_address,
       network_device[1].mac_address,
       # This VM's disk wasn't created by terraform (predates this module),

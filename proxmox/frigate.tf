@@ -120,12 +120,14 @@ resource "proxmox_virtual_environment_vm" "frigate" {
 
     user_account {
       username = "automation"
-      keys     = [var.automation_ssh_public_key]
+      keys     = [var.automation_ssh_public_key, var.breakglass_ssh_public_key]
     }
   }
 
   lifecycle {
     ignore_changes = [
+      # SSH keys of existing VMs are ansible-managed (users.yml).
+      initialization[0].user_account,
       # Proxmox auto-assigns the MAC on creation -- don't fight over it.
       network_device[0].mac_address,
     ]
