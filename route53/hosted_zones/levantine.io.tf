@@ -146,3 +146,23 @@ resource "aws_route53_record" "service_levantine_io" {
   # livecam_lan_listen_address in ansible's roles/applications/livecam/lan_proxy.yml.
   records = ["10.69.69.50"]
 }
+
+# Proxmox hypervisors by name (Vault plan, phase 4): public A records with
+# home-LAN addresses, like service.levantine.io above. Proxmox resolves via
+# 1.1.1.1 and the desktop via the DD-WRT router, so neither sees OPNsense's
+# Unbound overrides for these names (which already exist, same IPs). The
+# names let the web UIs (https://<name>:8006) carry certificates from
+# Vault's internal CA, which Proxmox renews itself over ACME
+# (ansible roles/applications/hashicorp_vault/proxmox_acme.yml).
+resource "aws_route53_record" "proxmox_hosts" {
+  for_each = var.environment == "prod" ? {
+    "3800xt.internal.levantine.io" = "10.69.69.40"
+    "fx8200.internal.levantine.io" = "10.69.69.41"
+  } : {}
+  provider = aws.delegate
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = each.key
+  type     = "A"
+  ttl      = 300
+  records  = [each.value]
+}
