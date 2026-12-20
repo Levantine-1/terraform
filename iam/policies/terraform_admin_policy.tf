@@ -100,7 +100,8 @@ resource "aws_iam_policy" "terraform_admin_policy" {
             "Action": [
                 "access-analyzer:*",
                 "ce:*",
-                "budgets:*"
+                "budgets:*",
+                "sns:*"
             ],
             "Resource": "*"
         }

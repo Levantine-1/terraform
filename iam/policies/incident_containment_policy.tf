@@ -1,9 +1,10 @@
 # Containment for the incident agent (ansible roles/applications/
-# incident-agent, `contain` tool, action deactivate_aws_key; added
-# 2026-12-19). When a security alert shows an access key used from an
-# unknown IP, the agent switches that key off. It can list keys and set them
-# Inactive (or back to Active, for the owner's recovery), and nothing else:
-# no create, no delete, no policy changes. Its key is a Vault static role
+# incident-agent, `contain` tool; added 2026-12-19, cost containment
+# 2026-12-20). It can switch access keys off (or back on), see what EC2 and
+# Lambda are running, stop instances and freeze Lambda functions: every
+# action reversible ("stop, don't delete", the owner's choice). No create,
+# no delete, no policy changes, no S3. The bastion (tag Name=Bastion) is
+# never stopped. Its key is a Vault static role
 # (aws/static-creds/incident_containment).
 
 resource "aws_iam_policy" "incident_containment_policy" {
@@ -23,6 +24,35 @@ resource "aws_iam_policy" "incident_containment_policy" {
                 "iam:UpdateAccessKey"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "SeeWhatIsRunning",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:DescribeRegions",
+                "ec2:DescribeInstances",
+                "lambda:ListFunctions",
+                "lambda:GetFunction"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "StopSpendReversibly",
+            "Effect": "Allow",
+            "Action": [
+                "ec2:StopInstances",
+                "ec2:StartInstances",
+                "lambda:PutFunctionConcurrency",
+                "lambda:DeleteFunctionConcurrency"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "NeverTheBastion",
+            "Effect": "Deny",
+            "Action": ["ec2:StopInstances"],
+            "Resource": "*",
+            "Condition": {"StringEquals": {"ec2:ResourceTag/Name": "Bastion"}}
         }
     ]
 }

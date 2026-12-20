@@ -3,40 +3,85 @@
 #   - IAM Access Analyzer, external-access type: flags anything (bucket,
 #     role, KMS key...) reachable from outside the account. (The
 #     "unused access" analyzer type is paid; not used.)
-#   - Cost Anomaly Detection: AWS's own model emails when spend jumps. This
+#   - Cost Anomaly Detection: AWS's own model notices when spend jumps. This
 #     is the backstop that catches a stolen key running up a bill (Bedrock
 #     "LLMjacking", crypto-mining) even if every log-based alert missed it.
-#   - One monthly cost budget: emails when actual or forecast spend crosses
-#     the limit.
+#   - One monthly cost budget, on actual and forecast spend.
 #
-# The notification address is read from Vault (kv/security/alert_contact,
-# key `email`), not committed: this repo is public.
+# Both alerts go to an SNS topic, not email: the owner rarely reads email.
+# SNS posts them over HTTPS to a secret path on levantine.io. The AWS bastion
+# forwards it over WireGuard to sns_receiver.py on `service`, which checks
+# AWS's signature and raises a category=security alert, so the incident agent
+# investigates and may contain (ansible roles/applications/security_monitoring).
+# SNS's first 100,000 HTTPS deliveries a month are free.
+#
+# The secret path token lives in Vault (kv/security/sns_hook, key `token`),
+# not here: this repo is public.
 
 variable "monthly_budget_usd" {
-  description = "Monthly AWS spend that triggers the budget emails (actual > 100%, forecast > 100%)."
+  description = "Monthly AWS spend that triggers the budget alert (actual > 100%, forecast > 100%)."
   type        = string
   default     = "30"
 }
 
 variable "anomaly_threshold_usd" {
-  description = "Minimum absolute impact, in USD, of a cost anomaly worth an email."
+  description = "Minimum absolute impact, in USD, of a cost anomaly worth an alert."
   type        = number
   default     = 5
 }
 
-data "vault_kv_secret_v2" "alert_contact" {
+data "vault_kv_secret_v2" "sns_hook" {
   mount = "kv"
-  name  = "security/alert_contact"
+  name  = "security/sns_hook"
 }
 
-locals {
-  alert_email = data.vault_kv_secret_v2.alert_contact.data["email"]
-}
+data "aws_caller_identity" "current" {}
 
 resource "aws_accessanalyzer_analyzer" "account" {
   analyzer_name = "account-external-access"
   type          = "ACCOUNT"
 }
+
+# ---------------------------------------------------------- delivery ----
+
+resource "aws_sns_topic" "cost_alerts" {
+  name = "cost-alerts"
+}
+
+resource "aws_sns_topic_policy" "cost_alerts" {
+  arn = aws_sns_topic.cost_alerts.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AwsBillingMayPublish"
+        Effect    = "Allow"
+        Principal = { Service = ["budgets.amazonaws.com", "costalerts.amazonaws.com"] }
+        Action    = "SNS:Publish"
+        Resource  = aws_sns_topic.cost_alerts.arn
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } }
+      },
+      {
+        Sid       = "OwnerAccountManages"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = ["SNS:Publish", "SNS:Subscribe", "SNS:GetTopicAttributes", "SNS:SetTopicAttributes", "SNS:ListSubscriptionsByTopic"]
+        Resource  = aws_sns_topic.cost_alerts.arn
+      },
+    ]
+  })
+}
+
+resource "aws_sns_topic_subscription" "webhook" {
+  topic_arn = aws_sns_topic.cost_alerts.arn
+  protocol  = "https"
+  endpoint  = "https://levantine.io/hooks/aws-sns/${data.vault_kv_secret_v2.sns_hook.data["token"]}"
+  # sns_receiver.py confirms the subscription itself (after checking the
+  # signature), so Terraform need not wait for a human.
+  endpoint_auto_confirms = true
+}
+
+# ------------------------------------------------------------ sources ----
 
 resource "aws_ce_anomaly_monitor" "services" {
   name              = "all-services"
@@ -44,14 +89,15 @@ resource "aws_ce_anomaly_monitor" "services" {
   monitor_dimension = "SERVICE"
 }
 
-resource "aws_ce_anomaly_subscription" "email" {
-  name             = "cost-anomaly-email"
-  frequency        = "DAILY"
+resource "aws_ce_anomaly_subscription" "sns" {
+  depends_on       = [aws_sns_topic_policy.cost_alerts]
+  name             = "cost-anomaly-to-incident-agent"
+  frequency        = "IMMEDIATE" # SNS delivery requires IMMEDIATE
   monitor_arn_list = [aws_ce_anomaly_monitor.services.arn]
 
   subscriber {
-    type    = "EMAIL"
-    address = local.alert_email
+    type    = "SNS"
+    address = aws_sns_topic.cost_alerts.arn
   }
 
   threshold_expression {
@@ -64,6 +110,7 @@ resource "aws_ce_anomaly_subscription" "email" {
 }
 
 resource "aws_budgets_budget" "monthly" {
+  depends_on   = [aws_sns_topic_policy.cost_alerts]
   name         = "monthly-total"
   budget_type  = "COST"
   limit_amount = var.monthly_budget_usd
@@ -71,18 +118,22 @@ resource "aws_budgets_budget" "monthly" {
   time_unit    = "MONTHLY"
 
   notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 100
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [local.alert_email]
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = 100
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "ACTUAL"
+    subscriber_sns_topic_arns = [aws_sns_topic.cost_alerts.arn]
   }
 
   notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 100
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "FORECASTED"
-    subscriber_email_addresses = [local.alert_email]
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = 100
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "FORECASTED"
+    subscriber_sns_topic_arns = [aws_sns_topic.cost_alerts.arn]
   }
+}
+
+output "cost_alerts_topic_arn" {
+  value = aws_sns_topic.cost_alerts.arn
 }
