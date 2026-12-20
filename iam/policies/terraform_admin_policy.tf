@@ -93,6 +93,16 @@ resource "aws_iam_policy" "terraform_admin_policy" {
                 "ecr:*"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "FreeSecurityGuardrails",
+            "Effect": "Allow",
+            "Action": [
+                "access-analyzer:*",
+                "ce:*",
+                "budgets:*"
+            ],
+            "Resource": "*"
         }
     ]
 }

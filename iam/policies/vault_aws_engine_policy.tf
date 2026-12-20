@@ -24,7 +24,9 @@ resource "aws_iam_policy" "vault_aws_engine_policy" {
                 "arn:aws:iam::975050308029:user/terraform_admin",
                 "arn:aws:iam::975050308029:user/timelapse_backup",
                 "arn:aws:iam::975050308029:user/config_backup",
-                "arn:aws:iam::975050308029:user/ecr_reader"
+                "arn:aws:iam::975050308029:user/ecr_reader",
+                "arn:aws:iam::975050308029:user/security_reader",
+                "arn:aws:iam::975050308029:user/incident_containment"
             ]
         }
     ]

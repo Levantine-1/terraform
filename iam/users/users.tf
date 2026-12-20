@@ -25,7 +25,15 @@ variable "users" {
              # Vault (aws/ engine) identity and the ECR pull user, both with keys
              # owned by Vault. Appended last, same reason as above.
              "vault_aws_engine",
-             "ecr_reader"
+             "ecr_reader",
+             # Security monitoring (2026-12-19), keys owned by Vault. Appended
+             # last, same reason as above.
+             #   security_reader: read-only, for the CloudTrail poller on
+             #     `service` (ansible roles/applications/security_monitoring).
+             #   incident_containment: can only switch access keys off, for
+             #     the incident agent's `contain` tool (deactivate_aws_key).
+             "security_reader",
+             "incident_containment"
     ]
 }
 

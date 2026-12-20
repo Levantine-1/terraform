@@ -16,7 +16,9 @@ variable "groups" {
     "timelapse_backup_group",
     "config_backup_group",
     "vault_aws_engine_group",
-    "ecr_reader_group"
+    "ecr_reader_group",
+    "security_reader_group",
+    "incident_containment_group"
   ]
 }
 

@@ -71,6 +71,14 @@ module "ec2_resources" {
   levantine_io_hosted_zone_id =  var.levantine_io_hosted_zone_id
 }
 
+# Free security guardrails: Access Analyzer, Cost Anomaly Detection, a
+# budget (security/main.tf). After IAM, whose terraform_admin policy grants
+# the permissions these need.
+module "security_resources" {
+  depends_on = [module.iam_resources]
+  source     = "./security"
+}
+
 # Setup Proxmox VMs
 module "proxmox_resources" {
   source = "./proxmox"

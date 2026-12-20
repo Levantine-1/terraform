@@ -19,6 +19,8 @@ variable "user_group_associations" {
     "config_backup"                  = ["config_backup_group"],
     "vault_aws_engine"               = ["vault_aws_engine_group"],
     "ecr_reader"                     = ["ecr_reader_group"],
+    "security_reader"                = ["security_reader_group"],
+    "incident_containment"           = ["incident_containment_group"],
     # Add more user-group associations as needed
   }
 }
