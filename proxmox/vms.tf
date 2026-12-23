@@ -40,10 +40,16 @@ locals {
     # (config, SQLite history -- purged at 30 days -- and logs), mounted at
     # /opt/homeassistant by ansible roles/applications/homeassistant. Its own
     # disk so HA's data survives a rebuild of this host's root disk.
+    #
+    # Second data disk (2026-12): 5G for the LAN clipboard (scsi2, mounted at
+    # /opt/clipboard by ansible roles/applications/clipboard). A disk of its
+    # own is the hard 5 GB ceiling: the clipboard can never fill the root disk
+    # the CI runners and other containers share.
     dockerhost1    = {
       vm_id = 105, cores = 6, memory = 6144, disk_size = 32, ip_address = "192.168.1.31/24",
       data_disks = [
         { datastore = "SSD1TB", size = 4 },
+        { datastore = "SSD1TB", size = 5 },
       ]
     }
     # pi-hole was hand-built (predates this module, never imported) --

@@ -105,6 +105,21 @@ resource "aws_route53_record" "ha_lan_levantine_io" {
   records  = ["10.69.69.50"]
 }
 
+# LAN clipboard (ansible roles/applications/clipboard): home network only, no
+# login. LAN name only, deliberately no public twin: service relays to the
+# container on dockerhost1 and allows only 10.69.69.0/24, and the bastion
+# refuses the name (lan_only_hosts in ansible group_vars/Nginx). Also needs an
+# OPNsense Unbound host override for internal clients.
+resource "aws_route53_record" "clipboard_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "clipboard.levantine.io"
+  type     = "A"
+  ttl      = 300
+  records  = ["10.69.69.50"]
+}
+
 # service's ops dashboard, reachable at its LAN IP -- same pattern as
 # create_splunk_vpn_record (ec2/instances/bastion.tf): a public DNS name
 # resolving to a 192.168.1.x address, never intended to be reachable from
