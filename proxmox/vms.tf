@@ -94,11 +94,18 @@ locals {
     # files): the whole otherwise-unused OCZ SSD (SSD240GB) plus 300G of
     # SSD1TB, 512G total. The user capped it there to leave SSD for future
     # VMs; it grows by adding a branch.
+    #
+    # Third data disk (2026-12-29): Immich's WARM tier, the whole WD Black
+    # 1 TB HDD in the 3800XT (Proxmox LVM storage WD1TB). Tiers: flash (the
+    # two above) -> this disk -> the cold array (NFS). immich-tier-mover in
+    # ansible roles/applications/immich moves the oldest originals down a
+    # tier when one passes 80% full.
     immich         = {
       vm_id = 116, cores = 4, memory = 6144, disk_size = 40, ip_address = "192.168.1.33/24",
       data_disks = [
         { datastore = "SSD240GB", size = 212 },
         { datastore = "SSD1TB", size = 300 },
+        { datastore = "WD1TB", size = 925 },
       ]
     }
   }
