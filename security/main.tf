@@ -42,6 +42,53 @@ resource "aws_accessanalyzer_analyzer" "account" {
   type          = "ACCOUNT"
 }
 
+# Sharing that is meant to exist. Without these rules the analyzer's first
+# scan opened 12 tickets (2026-12-20). Each rule matches the role AND who it
+# trusts, so the same role trusting anyone else is still a new, active finding.
+# (What a trust policy's conditions allow is not part of a finding: a changed
+# trust policy is AwsIamChangeByUnexpectedPrincipal's job.)
+resource "aws_accessanalyzer_archive_rule" "github_actions_roles" {
+  analyzer_name = aws_accessanalyzer_analyzer.account.analyzer_name
+  rule_name     = "github-actions-ci-roles"
+
+  filter {
+    criteria = "resource"
+    contains = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github_actions_"]
+  }
+  filter {
+    criteria = "principal.Federated"
+    eq       = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"]
+  }
+}
+
+resource "aws_accessanalyzer_archive_rule" "sso_admin_role" {
+  analyzer_name = aws_accessanalyzer_analyzer.account.analyzer_name
+  rule_name     = "identity-center-admin-role"
+
+  filter {
+    criteria = "resource"
+    contains = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AdministratorAccess_"]
+  }
+  filter {
+    criteria = "principal.Federated"
+    contains = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:saml-provider/AWSSSO_"]
+  }
+}
+
+resource "aws_accessanalyzer_archive_rule" "organization_access_role" {
+  analyzer_name = aws_accessanalyzer_analyzer.account.analyzer_name
+  rule_name     = "organization-account-access-role"
+
+  filter {
+    criteria = "resource"
+    eq       = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/OrganizationAccountAccessRole"]
+  }
+  filter {
+    criteria = "principal.AWS"
+    eq       = ["361127977446"] # the organization's management account
+  }
+}
+
 # ---------------------------------------------------------- delivery ----
 
 resource "aws_sns_topic" "cost_alerts" {
