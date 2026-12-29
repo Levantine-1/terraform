@@ -52,4 +52,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "s3_bucket_immich_archive_lifec
       days_after_initiation = 1
     }
   }
+
+  # Set once by the owner (SSO, CloudShell) and imported: the bucket policy
+  # denies lifecycle changes to terraform_admin. AWS stores the rule without
+  # the empty filter block, which is otherwise a permanent no-op diff.
+  lifecycle {
+    ignore_changes = [rule[0].filter]
+  }
 }
