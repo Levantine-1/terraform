@@ -35,6 +35,14 @@ data "aws_caller_identity" "current" {}
 resource "aws_s3_bucket_policy" "protect" {
   for_each = local.protected_buckets
   bucket   = each.value
+  # The policy denies terraform_admin the very settings below, so it must be
+  # created after them. Without this, the immich_archive bucket's first apply
+  # (2026-12-28) put the policy on first and its versioning and lifecycle then
+  # needed the owner's SSO role.
+  depends_on = [
+    aws_s3_bucket_versioning.s3_bucket_immich_archive_versioning,
+    aws_s3_bucket_lifecycle_configuration.s3_bucket_immich_archive_lifecycle,
+  ]
 
   policy = jsonencode({
     Version = "2012-10-17"
