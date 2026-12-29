@@ -33,7 +33,10 @@ variable "users" {
              #   incident_containment: can only switch access keys off, for
              #     the incident agent's `contain` tool (deactivate_aws_key).
              "security_reader",
-             "incident_containment"
+             "incident_containment",
+             # Upload-only Immich archive writer (2026-12-28), key owned by
+             # Vault. Appended last, same reason as above.
+             "immich_archive"
     ]
 }
 

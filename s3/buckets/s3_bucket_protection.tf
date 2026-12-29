@@ -1,5 +1,5 @@
 # Protection for the data the owner cares about (2026-12-20): Vault backups,
-# Terraform state, and the timelapse archive. Free: bucket policies only.
+# Terraform state, the timelapse archive, and (2026-12-28) the Immich archive. Free: bucket policies only.
 #
 # Versioning is already on for all three, so an overwrite or a plain delete
 # can always be undone from an older version. What a stolen key could still
@@ -24,6 +24,7 @@ locals {
     config_backups = aws_s3_bucket.s3_bucket_config_backups.id
     terraform      = aws_s3_bucket.s3_bucket_terraform.id
     timelapse      = aws_s3_bucket.s3_bucket_timelapse.id
+    immich_archive = aws_s3_bucket.s3_bucket_immich_archive.id
   }
   # IAM Identity Center's admin permission set, as the owner (knguyen).
   owner_sso_role_pattern = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*"

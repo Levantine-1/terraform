@@ -120,6 +120,19 @@ resource "aws_route53_record" "clipboard_levantine_io" {
   records  = ["10.69.69.50"]
 }
 
+# LAN file browser (ansible roles/applications/filebrowser) over the cold
+# array: home network only, same pattern as clipboard above (service relays,
+# bastion refuses the name via lan_only_hosts). Needs an OPNsense override too.
+resource "aws_route53_record" "files_levantine_io" {
+  provider = aws.delegate
+  count    = var.environment == "prod" ? 1 : 0
+  zone_id  = var.levantine_io_hosted_zone_id
+  name     = "files.levantine.io"
+  type     = "A"
+  ttl      = 300
+  records  = ["10.69.69.50"]
+}
+
 # service's ops dashboard, reachable at its LAN IP -- same pattern as
 # create_splunk_vpn_record (ec2/instances/bastion.tf): a public DNS name
 # resolving to a 192.168.1.x address, never intended to be reachable from

@@ -21,6 +21,7 @@ variable "user_group_associations" {
     "ecr_reader"                     = ["ecr_reader_group"],
     "security_reader"                = ["security_reader_group"],
     "incident_containment"           = ["incident_containment_group"],
+    "immich_archive"                 = ["immich_archive_group"],
     # Add more user-group associations as needed
   }
 }

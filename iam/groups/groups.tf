@@ -18,7 +18,8 @@ variable "groups" {
     "vault_aws_engine_group",
     "ecr_reader_group",
     "security_reader_group",
-    "incident_containment_group"
+    "incident_containment_group",
+    "immich_archive_group"
   ]
 }
 
