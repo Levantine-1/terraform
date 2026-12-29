@@ -36,7 +36,10 @@ variable "users" {
              "incident_containment",
              # Upload-only Immich archive writer (2026-12-28), key owned by
              # Vault. Appended last, same reason as above.
-             "immich_archive"
+             "immich_archive",
+             # SES sender for Authentik's email (2026-12-29), key owned by
+             # Vault. Appended last, same reason as above.
+             "ses_smtp"
     ]
 }
 

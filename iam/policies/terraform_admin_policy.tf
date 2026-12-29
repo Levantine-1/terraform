@@ -104,6 +104,14 @@ resource "aws_iam_policy" "terraform_admin_policy" {
                 "sns:*"
             ],
             "Resource": "*"
+        },
+        {
+            "Sid": "OutgoingEmail",
+            "Effect": "Allow",
+            "Action": [
+                "ses:*"
+            ],
+            "Resource": "*"
         }
     ]
 }

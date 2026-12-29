@@ -19,7 +19,8 @@ variable "groups" {
     "ecr_reader_group",
     "security_reader_group",
     "incident_containment_group",
-    "immich_archive_group"
+    "immich_archive_group",
+    "ses_smtp_group"
   ]
 }
 

@@ -157,7 +157,9 @@ locals {
     # alone ~785MB), and this host had >=8.9GB available over the prior 7
     # days -- 4GB leaves room for growth without crowding the Percona nodes.
     # Disk matches dockerhost1's; there are no CI runners here to fill it.
-    dockerhost2 = { vm_id = 115, cores = 4, memory = 4096, disk_size = 32, ip_address = "192.168.1.32/24" }
+    # 6GB since 2026-12-29: Authentik (the home lab's sign-in service, ~1.3GB
+    # with its Postgres) runs here too.
+    dockerhost2 = { vm_id = 115, cores = 4, memory = 6144, disk_size = 32, ip_address = "192.168.1.32/24" }
   }
 }
 
