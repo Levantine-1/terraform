@@ -52,8 +52,10 @@ resource "aws_route53_record" "configure_theia_r53_levantine_record" {
 }
 
 # Immich (ansible roles/applications/immich), being evaluated (2026-12).
-# immich: public, through the bastion like every other site.
-# immich-lan: service's home-LAN address, like livecam-lan -- service
+# immich: public, through the bastion like every other site. At home the
+# router's DNS answers this same name with service (ansible
+# group_vars/Router, router_local_names), as it does for livecam.
+# immich-lan (the older home-only name): service's home-LAN address, like livecam-lan -- service
 # terminates TLS and proxies to the immich VM, so viewing and uploading at
 # home never crosses the bastion (no AWS egress). Renamed from pics /
 # pics-lan on 2026-12-29 (still in evaluation, so no aliases kept).
