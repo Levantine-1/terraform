@@ -7,6 +7,11 @@
 # 90-day management-event log every account has without a trail), the list
 # of enabled regions, Access Analyzer findings, and the IAM credential report.
 # Nothing here can change anything.
+#
+# freetier:GetFreeTierUsage (2026-12-29) is not security but the same kind of
+# free, read-only visibility: the egress tracker on `service` (ansible
+# roles/applications/monitoring/files/egress-tracker.py) reads the account's
+# month-to-date data-transfer-out against the 100 GB free allowance with it.
 
 resource "aws_iam_policy" "security_reader_policy" {
   name        = "security_reader_policy"
@@ -27,6 +32,12 @@ resource "aws_iam_policy" "security_reader_policy" {
                 "iam:GenerateCredentialReport",
                 "iam:GetCredentialReport"
             ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "ReadFreeTierUsage",
+            "Effect": "Allow",
+            "Action": ["freetier:GetFreeTierUsage"],
             "Resource": "*"
         }
     ]
