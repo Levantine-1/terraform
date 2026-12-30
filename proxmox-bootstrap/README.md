@@ -48,7 +48,7 @@ config's job is done.
 
 This config's state doesn't know about `terraform/proxmox`'s state, and
 vice versa — left alone, the next normal `terraform apply` would try to
-create these 4 VMs a second time (vm_id collision) or, worse, someone runs
+create these 3 VMs a second time (vm_id collision) or, worse, someone runs
 `rebuild_fleet.sh` and it has no idea these are the critical tier since
 they're not in its state at all. Import them into the real state so it
 matches reality, then abandon this one:
