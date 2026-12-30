@@ -52,16 +52,6 @@ locals {
         { datastore = "SSD1TB", size = 5 },
       ]
     }
-    # pi-hole was hand-built (predates this module, never imported) --
-    # brought under terraform now as part of closing that gap. Ansible's
-    # configure_pi-hole.yml already installs it fully from scratch via
-    # pi-hole's own unattended installer, so this is just the VM shell.
-    #
-    # RETIRED 2026-12-30: nothing used it (30 days of its query log: only its
-    # own lookups -- OPNsense answers DNS in the lab, the router at home).
-    # Kept, stopped and not started at boot (`retired`), so it can come back
-    # by deleting that flag; delete the whole entry to destroy it.
-    pi-hole        = { vm_id = 102, cores = 1, memory = 1024, disk_size = 8, ip_address = "192.168.1.2/24", startup_order = 2, startup_up_delay = 15, retired = true }
     # Automated incident triage (roles/applications/incident-agent): runs a
     # local LLM via Ollama plus the rule-based triage/escalation daemons that
     # respond to Alertmanager-generated Zammad tickets.
@@ -176,7 +166,8 @@ resource "proxmox_virtual_environment_vm" "vms" {
   vm_id     = each.value.vm_id
   # Auto-start on hypervisor boot -- see service.tf's on_boot comment for
   # why (2026-08-20 fleet-wide outage from a host reboot). A `retired` VM is
-  # kept but stopped, and stays off after a reboot.
+  # kept but stopped, and stays off after a reboot (set `retired = true` in
+  # its map entry; delete the entry to destroy it).
   on_boot   = !lookup(each.value, "retired", false)
   started   = !lookup(each.value, "retired", false)
   # Boot order within this host (2026-11-11): dependencies first, so
@@ -204,7 +195,7 @@ resource "proxmox_virtual_environment_vm" "vms" {
     # migration to a different CPU model to worry about.
     #
     # Applied and confirmed on dockerhost1, and since 2026-08-23 on
-    # opnsense, service and pi-hole too (via `qm set --cpu host` + a
+    # opnsense and service too (via `qm set --cpu host` + a
     # scheduled stop/start on the hypervisor directly for each, not
     # `terraform apply` -- opnsense specifically has other, riskier drift
     # that a whole-resource apply would have picked up along with it; see

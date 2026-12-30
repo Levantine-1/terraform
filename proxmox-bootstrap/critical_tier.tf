@@ -10,12 +10,11 @@ resource "proxmox_download_file" "debian_cloud_image_bootstrap" {
   overwrite    = false
 }
 
-# vault and pi-hole: same shape as proxmox/vms.tf's local.vms pattern
+# vault: same shape as proxmox/vms.tf's local.vms pattern
 # (single NIC, static IP, small disk). service is dual-NIC and gets its own
 # resource below, matching proxmox/service.tf.
 locals {
   critical_tier_vms = {
-    pi-hole = { vm_id = 102, cores = 1, memory = 1024, disk_size = 8, ip_address = "192.168.1.2/24" }
     vault   = { vm_id = 104, cores = 1, memory = 1024, disk_size = 8, ip_address = "192.168.1.41/24" }
   }
 }

@@ -12,8 +12,8 @@
 # all -- Proxmox credentials come in as plain input variables, supplied by
 # hand from a freshly-installed Proxmox's own UI/CLI (Datacenter -> API
 # Tokens; root SSH password is whatever was set during the Proxmox install).
-# It creates ONLY the four critical-tier VM shells (vault, opnsense,
-# pi-hole, service) -- nothing else needs this treatment, since every other
+# It creates ONLY the three critical-tier VM shells (vault, opnsense,
+# service) -- nothing else needs this treatment, since every other
 # host is created by `proxmox/main.tf` once Vault is back up.
 #
 # State is local, not S3: this only ever runs once per real incident, gets

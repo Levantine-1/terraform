@@ -25,7 +25,7 @@ resource "proxmox_virtual_environment_vm" "service" {
   # with the S3 state lock held and state possibly unwritten. A change that
   # needs a reboot stays pending until a deliberate one.
   reboot_after_update = false
-  # After opnsense (1), pi-hole (2) and vault (3), before the rest (10) --
+  # After opnsense (1) and vault (3), before the rest (10) --
   # see vms.tf's startup comment. It runs fleet-recovery once it's up.
   startup {
     order    = 4

@@ -1,7 +1,7 @@
 # Break-glass: rebuilding the critical tier with no Vault
 
 Use this only for `ansible/docs/disaster-recovery.md`'s Scenario B (total
-physical host loss). If Vault/`service`/OPNsense/pi-hole are all still
+physical host loss). If Vault/`service`/OPNsense are all still
 reachable, you don't need this directory — use the normal
 `terraform/proxmox` config instead.
 
@@ -26,7 +26,7 @@ terraform apply \
   -var "proxmox_ssh_password=<root password set during install>"
 ```
 
-This creates 4 VM shells: `vault`, `pi-hole`, `service`, `opnsense`. Same
+This creates 3 VM shells: `vault`, `service`, `opnsense`. Same
 vm_id/spec/static IP as the normal config, so nothing downstream needs to
 know these came from a different terraform run.
 
@@ -37,8 +37,6 @@ know these came from a different terraform run.
 - **Vault**: ansible install, then manual init/unseal, then
   `restore_vault_secrets.py` to restore the 46 KV secrets from the GitHub
   backup.
-- **pi-hole**: ansible install (`configure_pi-hole.yml`) — fully unattended,
-  nothing bootstrap-specific here.
 - **service**: clone both repos, ansible installs Semaphore/Prometheus/the
   rest of the ops stack.
 
@@ -56,14 +54,13 @@ they're not in its state at all. Import them into the real state so it
 matches reality, then abandon this one:
 
 Note the resource names below are `terraform/proxmox`'s (the real config's)
-addresses, not this directory's — `vms["pi-hole"]`/`vms["vault"]`, not
+addresses, not this directory's — `vms["vault"]`, not
 `critical_tier_vms[...]`. The two configs deliberately use different
 resource names so they can never collide on the same address by accident.
 
 ```bash
 cd terraform  # the root module, not proxmox-bootstrap
 terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.opnsense' <node>/101
-terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.vms["pi-hole"]' <node>/102
 terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.service' <node>/103
 terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.vms["vault"]' <node>/104
 ```
