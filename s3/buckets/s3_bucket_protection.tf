@@ -25,6 +25,7 @@ locals {
     terraform      = aws_s3_bucket.s3_bucket_terraform.id
     timelapse      = aws_s3_bucket.s3_bucket_timelapse.id
     immich_archive = aws_s3_bucket.s3_bucket_immich_archive.id
+    frigate_archive = aws_s3_bucket.s3_bucket_frigate_archive.id
   }
   # IAM Identity Center's admin permission set, as the owner (knguyen).
   owner_sso_role_pattern = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_AdministratorAccess_*"
@@ -42,6 +43,8 @@ resource "aws_s3_bucket_policy" "protect" {
   depends_on = [
     aws_s3_bucket_versioning.s3_bucket_immich_archive_versioning,
     aws_s3_bucket_lifecycle_configuration.s3_bucket_immich_archive_lifecycle,
+    aws_s3_bucket_versioning.s3_bucket_frigate_archive_versioning,
+    aws_s3_bucket_lifecycle_configuration.s3_bucket_frigate_archive_lifecycle,
   ]
 
   policy = jsonencode({
