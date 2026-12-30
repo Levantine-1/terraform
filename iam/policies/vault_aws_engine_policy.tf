@@ -28,6 +28,7 @@ resource "aws_iam_policy" "vault_aws_engine_policy" {
                 "arn:aws:iam::975050308029:user/security_reader",
                 "arn:aws:iam::975050308029:user/incident_containment",
                 "arn:aws:iam::975050308029:user/immich_archive",
+                "arn:aws:iam::975050308029:user/frigate_archive",
                 "arn:aws:iam::975050308029:user/ses_smtp"
             ]
         }

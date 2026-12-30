@@ -39,7 +39,10 @@ variable "users" {
              "immich_archive",
              # SES sender for Authentik's email (2026-12-29), key owned by
              # Vault. Appended last, same reason as above.
-             "ses_smtp"
+             "ses_smtp",
+             # Upload-only Frigate export archive writer (2026-12-30), key
+             # owned by Vault. Appended last, same reason as above.
+             "frigate_archive"
     ]
 }
 

@@ -20,7 +20,9 @@ variable "groups" {
     "security_reader_group",
     "incident_containment_group",
     "immich_archive_group",
-    "ses_smtp_group"
+    "ses_smtp_group",
+    # Appended last: groups are keyed by position.
+    "frigate_archive_group"
   ]
 }
 
