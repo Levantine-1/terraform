@@ -22,9 +22,9 @@ resource "aws_route53_record" "auth_levantine_io" {
 # The identity lives in this (main) account, next to the ses_smtp IAM user;
 # its DNS records live in the zone account.
 #
-# levantine.io's own mail stays with Google Workspace: nothing here touches
-# the apex (its MX records and the lack of an apex SPF record are left as
-# they are). Mail passes DMARC alignment through SES's DKIM signature on
+# levantine.io's own mail stays with Google Workspace; its apex SPF, DKIM and
+# DMARC are in google_workspace_email.tf (since 2026-12-30, when Authentik
+# moved to Workspace's SMTP relay and SES went unused). Mail passes DMARC alignment through SES's DKIM signature on
 # levantine.io, and SPF is checked against the custom MAIL FROM subdomain
 # mail.levantine.io, so no apex SPF record is needed.
 resource "aws_sesv2_email_identity" "levantine_io" {
