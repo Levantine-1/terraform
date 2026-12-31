@@ -54,7 +54,7 @@ they're not in its state at all. Import them into the real state so it
 matches reality, then abandon this one:
 
 Note the resource names below are `terraform/proxmox`'s (the real config's)
-addresses, not this directory's — `vms["vault"]`, not
+addresses, not this directory's — `vms_protected["vault"]`, not
 `critical_tier_vms[...]`. The two configs deliberately use different
 resource names so they can never collide on the same address by accident.
 
@@ -62,7 +62,7 @@ resource names so they can never collide on the same address by accident.
 cd terraform  # the root module, not proxmox-bootstrap
 terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.opnsense' <node>/101
 terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.service' <node>/103
-terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.vms["vault"]' <node>/104
+terraform import 'module.proxmox_resources.proxmox_virtual_environment_vm.vms_protected["vault"]' <node>/104
 ```
 
 After importing, run `terraform plan` against the root module — it should

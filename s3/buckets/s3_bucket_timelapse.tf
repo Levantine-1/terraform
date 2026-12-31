@@ -5,6 +5,13 @@
 # cheapest, slowest-to-restore class is the right one.
 resource "aws_s3_bucket" "s3_bucket_timelapse" {
   bucket = "${var.environment}-levantine-timelapse-archive"
+
+  # Terraform never destroys this bucket (2026-12-31): any plan that would
+  # fails. Only the owner deletes it, by hand, after removing this line on
+  # purpose. On top of the bucket policy in s3_bucket_protection.tf.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Versioning plus a writer that cannot delete (see

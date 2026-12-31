@@ -159,7 +159,7 @@ locals {
 }
 
 resource "proxmox_virtual_environment_vm" "vms" {
-  for_each = local.vms
+  for_each = { for k, v in local.vms : k => v if !contains(local.protected_vms, k) }
 
   name      = each.key
   node_name = var.proxmox_node
@@ -275,6 +275,165 @@ resource "proxmox_virtual_environment_vm" "vms" {
   }
 
   lifecycle {
+    ignore_changes = [
+      # SSH keys of existing VMs are ansible-managed (users.yml).
+      initialization[0].user_account,
+      network_device[0].mac_address,
+      # These VMs' disks predate this module (weren't created by terraform),
+      # so imported state has no file_id -- ignoring it stops terraform
+      # trying to "fix" that by destroying and recreating the disk. Only
+      # affects updates to the existing disk; a genuinely fresh VM created
+      # by this resource still gets file_id at creation time as normal.
+      disk[0].file_id,
+    ]
+  }
+}
+
+# VMs that hold data Terraform must never destroy (2026-12-31): immich (the
+# family's photos, on its data disks; off-site copy in S3), dockerhost1 (Home
+# Assistant's and the clipboard's disks) and vault (the secrets store). They
+# are the same map entries as above, only created by `vms_protected`, which
+# carries prevent_destroy (lifecycle can't be per-instance, hence two
+# resources with one body). rebuild_fleet.sh never targets them either.
+locals {
+  protected_vms = ["immich", "dockerhost1", "vault"]
+}
+
+moved {
+  from = proxmox_virtual_environment_vm.vms["immich"]
+  to   = proxmox_virtual_environment_vm.vms_protected["immich"]
+}
+moved {
+  from = proxmox_virtual_environment_vm.vms["dockerhost1"]
+  to   = proxmox_virtual_environment_vm.vms_protected["dockerhost1"]
+}
+moved {
+  from = proxmox_virtual_environment_vm.vms["vault"]
+  to   = proxmox_virtual_environment_vm.vms_protected["vault"]
+}
+
+resource "proxmox_virtual_environment_vm" "vms_protected" {
+  for_each = { for k, v in local.vms : k => v if contains(local.protected_vms, k) }
+
+  name      = each.key
+  node_name = var.proxmox_node
+  vm_id     = each.value.vm_id
+  # Auto-start on hypervisor boot -- see service.tf's on_boot comment for
+  # why (2026-08-20 fleet-wide outage from a host reboot). A `retired` VM is
+  # kept but stopped, and stays off after a reboot (set `retired = true` in
+  # its map entry; delete the entry to destroy it).
+  on_boot   = !lookup(each.value, "retired", false)
+  started   = !lookup(each.value, "retired", false)
+  # Boot order within this host (2026-11-11): dependencies first, so
+  # VMs stop racing OPNsense/DNS/Vault (3800XT) and Galera (FX8200)
+  # after an outage. Per-VM startup_order/startup_up_delay in the maps
+  # above; everything else is 10. Cross-host ordering is handled by
+  # fleet-recovery on service (roles/applications/fleet_recovery).
+  startup {
+    order    = lookup(each.value, "startup_order", 10)
+    up_delay = lookup(each.value, "startup_up_delay", 0)
+  }
+
+  agent {
+    enabled = false
+  }
+
+  cpu {
+    cores = each.value.cores
+    # host, not the default qemu64: qemu64 hides modern instruction
+    # extensions (SSE4.x, AVX, AVX2) from the guest even though the
+    # physical host supports them. Broke a live container (processmining
+    # crash-looping: "NumPy was built with baseline optimizations
+    # (X86_V2) but your machine doesn't support (X86_V2)"). Safe here
+    # since each Proxmox host runs standalone, not clustered -- no live
+    # migration to a different CPU model to worry about.
+    #
+    # Applied and confirmed on dockerhost1, and since 2026-08-23 on
+    # opnsense and service too (via `qm set --cpu host` + a
+    # scheduled stop/start on the hypervisor directly for each, not
+    # `terraform apply` -- opnsense specifically has other, riskier drift
+    # that a whole-resource apply would have picked up along with it; see
+    # opnsense.tf).
+    #
+    # Still NOT applied to `vault`: `terraform plan` shows it as drift
+    # (real: qemu64, declared: host) because reconciling it means stopping
+    # the secrets store, and unlike the others, Vault does not auto-unseal
+    # (Shamir, confirmed via /v1/sys/seal-status) -- it will come back up
+    # sealed and stay that way until someone runs `vault operator unseal`
+    # three times with the key shares. That is a "get the unseal keys out"
+    # action, not a "wait for it to boot" one, so it is deliberately left
+    # for a moment when that is convenient rather than done in passing.
+    type = "host"
+  }
+
+  memory {
+    dedicated = each.value.memory
+  }
+
+  scsi_hardware = "virtio-scsi-pci"
+
+  disk {
+    datastore_id = "SSD1TB"
+    file_id      = proxmox_download_file.debian_cloud_image.id
+    interface    = "scsi0"
+    size         = each.value.disk_size
+    file_format  = "raw"
+  }
+
+  # Optional extra data disks (scsi1, scsi2, ...) from a VM's `data_disks`
+  # list -- e.g. immich's photo-pool branches. VMs without the key get none.
+  # backup = false: these hold bulk data with their own backup (not vzdump).
+  dynamic "disk" {
+    for_each = lookup(each.value, "data_disks", [])
+    content {
+      datastore_id = disk.value.datastore
+      interface    = "scsi${disk.key + 1}"
+      size         = disk.value.size
+      file_format  = "raw"
+      backup       = false
+    }
+  }
+
+  network_device {
+    bridge = "vmbr1"
+  }
+
+  operating_system {
+    type = "l26"
+  }
+
+  serial_device {}
+
+  vga {
+    type = "serial0"
+  }
+
+  initialization {
+    datastore_id = "SSD1TB"
+
+    ip_config {
+      ipv4 {
+        address = each.value.ip_address
+        gateway = "192.168.1.1"
+      }
+    }
+
+    dns {
+      servers = ["1.1.1.1"]
+    }
+
+    user_account {
+      username = "automation"
+      keys     = [var.automation_ssh_public_key, var.breakglass_ssh_public_key]
+    }
+  }
+
+  lifecycle {
+    # Never destroyed by Terraform (2026-12-31): these hold data. A plan that
+    # would destroy one (a removed map entry, a change forcing replacement,
+    # `terraform destroy`) fails instead. To really remove one, move it back
+    # out of local.protected_vms on purpose first.
+    prevent_destroy = true
     ignore_changes = [
       # SSH keys of existing VMs are ansible-managed (users.yml).
       initialization[0].user_account,

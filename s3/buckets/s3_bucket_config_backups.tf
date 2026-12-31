@@ -9,6 +9,13 @@
 # `service` can neither read nor wipe the history.
 resource "aws_s3_bucket" "s3_bucket_config_backups" {
   bucket = "${var.environment}-levantine-config-backups"
+
+  # Terraform never destroys this bucket (2026-12-31): any plan that would
+  # fails. Only the owner deletes it, by hand, after removing this line on
+  # purpose. On top of the bucket policy in s3_bucket_protection.tf.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "aws_s3_bucket_versioning" "s3_bucket_config_backups_versioning" {
