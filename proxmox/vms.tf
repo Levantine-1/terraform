@@ -112,33 +112,10 @@ locals {
 # changed.
 locals {
   vms_fx8200 = {
-    pxdbc1    = { vm_id = 108, cores = 2, memory = 2048, disk_size = 16, ip_address = "192.168.1.61/24", startup_order = 1, startup_up_delay = 5 }
-    pxdbc2    = { vm_id = 109, cores = 2, memory = 2048, disk_size = 16, ip_address = "192.168.1.62/24", startup_order = 1, startup_up_delay = 5 }
-    pxdbc3    = { vm_id = 110, cores = 2, memory = 2048, disk_size = 16, ip_address = "192.168.1.63/24", startup_order = 1, startup_up_delay = 5 }
-    proxysql  = { vm_id = 111, cores = 1, memory = 1024, disk_size = 8, ip_address = "192.168.1.71/24", startup_order = 2, startup_up_delay = 5 }
-    # Bumped from cores=2: measured (not guessed) during the soft-DR test
-    # rebuild -- `uptime` showed load average 5.65 on 2 cores (283%
-    # overload) while DataGateway's 4 replicas started simultaneously
-    # alongside the control plane's own etcd/apiserver/controller-manager/
-    # scheduler, causing DNS/network syscalls to fail under scheduling
-    # pressure (UnknownHostException crash-looping every replica). Same
-    # class of issue as dockerhost1 earlier this session. Left at a modest
-    # bump, not a big guess -- replica count (currently 4, in
-    # dataGatewayK8Configs.yml) may also be worth reducing for what's
-    # described as a low-traffic demo app; flagged, not changed here.
-    kube-c-00 = { vm_id = 112, cores = 4, memory = 4096, disk_size = 20, ip_address = "192.168.1.80/24", startup_order = 3 }
-    # kube-w-00/kube-w-01 scaled down (2026-08-17): this cluster only exists
-    # as a portfolio tech demo (hosts DataGateway, a single low-traffic
-    # Spring middleman service) -- it was idling at 3 full nodes with zero
-    # workload deployed. kube-c-00 alone now runs the demo single-node (see
-    # the control-plane untaint task in configure_control_plane.yml).
-    # To restore the full 3-node demo state: uncomment these two lines,
-    # uncomment the matching entries in ansible's production.ini
-    # [DataGatewayK8Cluster] group, `terraform apply`, then re-run
-    # roles/os_configs/kubernetes_clusters_baseline (or app.yml) to join
-    # them.
-    # kube-w-00 = { vm_id = 113, cores = 2, memory = 4096, disk_size = 20, ip_address = "192.168.1.90/24" }
-    # kube-w-01 = { vm_id = 114, cores = 2, memory = 4096, disk_size = 20, ip_address = "192.168.1.91/24" }
+    # pxdbc1-3 (Percona), proxysql and kube-c-00 (DataGateway's one-node
+    # Kubernetes) were retired on 2026-12-31 with DataGateway itself: they
+    # existed only for its portfolio page-view beacon, which now logs to Loki.
+    # Their data is archived in s3://prod-levantine-config-backups/archive/.
     # theia was an ESXi-imported disk with no install automation; now a
     # fresh cloud-init VM provisioned by roles/applications/theia/install.yml.
     # Bumped to 16G from its original 10G since it's a fresh build anyway
