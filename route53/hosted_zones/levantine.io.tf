@@ -175,7 +175,14 @@ resource "aws_route53_record" "service_levantine_io" {
   # outage moved it .133 -> .134 and silently broke every LAN entrance here.
   # Must match livecam/terraform/route53_records.tf (livecam-lan) and
   # livecam_lan_listen_address in ansible's roles/applications/livecam/lan_proxy.yml.
-  records = ["10.69.69.50"]
+  #
+  # Since 2026-12-31 the PUBLIC answer is the AWS bastion, like immich: the
+  # home page works from anywhere (ansible group_vars/Nginx edge_routes,
+  # behind its Authentik gate; Vault's /v1/ is not published). At home the
+  # router still answers 10.69.69.50 (group_vars/Router router_local_names),
+  # in the lab OPNsense's override does, and the Proxmox hosts ask the router
+  # first. Everything above about the .50 lease still applies to those.
+  records = ["54.70.96.91"]
 }
 
 # Proxmox hypervisors by name (Vault plan, phase 4): public A records with
